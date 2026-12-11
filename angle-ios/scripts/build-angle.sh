@@ -47,9 +47,12 @@ export PATH="$(pwd)/depot_tools:$PATH"
 rm -rf Frameworks/
 mkdir Frameworks/
 
-autoninja -C angle/out/$BUILD_TYPE-iphoneos
-autoninja -C angle/out/$BUILD_TYPE-iphonesimulator_x86_64
-autoninja -C angle/out/$BUILD_TYPE-iphonesimulator_arm64
+# Request only the frameworks packaged below, rather than ANGLE's default
+# aggregate target (which also builds capture and validation utilities).
+FRAMEWORKS=(libEGL libGLESv2 libfeature_support)
+for SDK_TARGET in iphoneos iphonesimulator_x86_64 iphonesimulator_arm64; do
+    autoninja -C "angle/out/$BUILD_TYPE-$SDK_TARGET" "${FRAMEWORKS[@]}"
+done
 
 TEMP_DIR=$(mktemp -d)
 
@@ -58,9 +61,7 @@ mkdir $TEMP_DIR/simulator_arm64
 mkdir $TEMP_DIR/simulator
 mkdir $TEMP_DIR/device
 
-FRAMEWORKS="libEGL libGLESv2 libfeature_support"
-
-for FRAMEWORK in $FRAMEWORKS; do
+for FRAMEWORK in "${FRAMEWORKS[@]}"; do
     cp -R angle/out/$BUILD_TYPE-iphonesimulator_arm64/$FRAMEWORK.framework $TEMP_DIR/simulator/
     cp -R angle/out/$BUILD_TYPE-iphoneos/$FRAMEWORK.framework $TEMP_DIR/device
 
