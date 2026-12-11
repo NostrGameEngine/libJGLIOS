@@ -69,11 +69,12 @@ jobs:
       - name: Publish snapshots
         if: github.event_name == 'push' && github.ref == 'refs/heads/master' && vars.NGE_PUBLISH_SNAPSHOTS == 'true'
         env:
+          ORG_GRADLE_PROJECT_ngeRegistryToken: ${{ secrets.NGE_MAVEN_PUBLISH_TOKEN }}
           MAVEN_CENTRAL_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
           MAVEN_CENTRAL_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
           SIGNING_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
           SIGNING_PASSWORD: ${{ secrets.GPG_PASSPHRASE }}
-        run: ./gradlew --no-daemon publishAllPublicationsToSonatypeSnapshotsRepository
+        run: ./gradlew --no-daemon publishAllPublicationsToSonatypeSnapshotsRepository ${{ secrets.NGE_MAVEN_PUBLISH_TOKEN != '' && 'publishAllPublicationsToNgeRegistryRepository' || '' }}
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -106,10 +107,11 @@ jobs:
 
       - name: Publish release
         env:
+          ORG_GRADLE_PROJECT_ngeRegistryToken: ${{ secrets.NGE_MAVEN_PUBLISH_TOKEN }}
           MAVEN_CENTRAL_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
           MAVEN_CENTRAL_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
           SIGNING_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
           SIGNING_PASSWORD: ${{ secrets.GPG_PASSPHRASE }}
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          ./gradlew --no-daemon clean build publishToSonatype closeAndReleaseSonatypeStagingRepository -PlibJGLIOSVersion="${VERSION}"
+          ./gradlew --no-daemon clean build publishToSonatype closeAndReleaseSonatypeStagingRepository -PlibJGLIOSVersion="${VERSION}" ${{ secrets.NGE_MAVEN_PUBLISH_TOKEN != '' && 'publishAllPublicationsToNgeRegistryRepository' || '' }}
