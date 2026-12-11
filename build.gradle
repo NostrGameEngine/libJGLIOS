@@ -5,6 +5,8 @@ plugins {
     id 'io.github.gradle-nexus.publish-plugin' version '2.0.0'
 }
 
+apply from: 'gradle/nge-release-repositories.gradle'
+
 def libJGLIOSPluginProperties = new Properties()
 def libJGLIOSPluginPropertiesFile = file('plugin.properties')
 if (libJGLIOSPluginPropertiesFile.isFile()) {
@@ -27,12 +29,16 @@ ext {
     signingPassword = findProperty('signingPassword') ?: System.getenv('SIGNING_PASSWORD')
 }
 
+if (ngeReleaseCandidate && libJGLIOSVersion.toString() =~ /(?i)-(SNAPSHOT|RC)(?:$|[-.])/) {
+    throw new GradleException('Set -PlibJGLIOSVersion to the final artifact version for an RC build')
+}
+
 allprojects {
     group = 'org.ngengine.libjglios'
     version = rootProject.ext.libJGLIOSVersion
 }
 
-nexusPublishing {
+if (!ngeReleaseCandidate) nexusPublishing {
     repositories {
         sonatype {
             nexusUrl.set(uri('https://ossrh-staging-api.central.sonatype.com/service/local/'))
@@ -122,6 +128,10 @@ subprojects { sub ->
             }
 
             repositories {
+                if (rootProject.ngeReleaseCandidate) {
+                    rootProject.ngeStagingPublication(delegate)
+                    return
+                }
                 maven {
                     name = 'SonatypeSnapshots'
                     url = uri(findProperty('mavenCentralSnapshotsUrl') ?: 'https://central.sonatype.com/repository/maven-snapshots/')
@@ -157,4 +167,13 @@ tasks.register('publishAllPublicationsToSonatypeSnapshotsRepository') {
         subprojects.findAll { it.path != ':sample-ios' }
             .collect { it.tasks.named('publishAllPublicationsToSonatypeSnapshotsRepository') }
     })
+}
+
+if (ngeReleaseCandidate) {
+    tasks.register('publishReleaseCandidate') {
+        dependsOn provider {
+            subprojects.findAll { it.path != ':sample-ios' }
+                .collect { it.tasks.named('publishAllPublicationsToNgeStagingRepository') }
+        }
+    }
 }

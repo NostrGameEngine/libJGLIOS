@@ -10,7 +10,28 @@ plugins {
 
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    def candidate = providers.gradleProperty('releaseCandidate').map { it.toBoolean() }.getOrElse(false)
+    def development = !candidate && providers.gradleProperty('libJGLIOSVersion')
+            .getOrElse('0.1.0-SNAPSHOT').endsWith('-SNAPSHOT')
     repositories {
+        if (development) {
+            maven {
+                url = uri('https://central.sonatype.com/repository/maven-snapshots/')
+                mavenContent { snapshotsOnly() }
+            }
+            maven {
+                url = uri('https://maven.ngengine.org/snapshots/')
+                content { includeGroupByRegex('org\\.ngengine(\\..*)?') }
+                mavenContent { snapshotsOnly() }
+            }
+        }
+        if (development || candidate) {
+            maven {
+                url = uri('https://maven.ngengine.org/staging/')
+                content { includeGroupByRegex('org\\.ngengine(\\..*)?') }
+                mavenContent { releasesOnly() }
+            }
+        }
         mavenCentral()
     }
 }
